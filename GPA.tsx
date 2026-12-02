@@ -1,0 +1,14 @@
+import { useMemo, useState } from 'react'
+import { GraduationCap, Plus, Trash2, Calculator } from 'lucide-react'
+type Course={id:number,name:string,credit:number,grade:number}
+const grades=[{label:'A (4.0)',value:4},{label:'A- (3.7)',value:3.7},{label:'B+ (3.3)',value:3.3},{label:'B (3.0)',value:3},{label:'B- (2.7)',value:2.7},{label:'C+ (2.3)',value:2.3},{label:'C (2.0)',value:2},{label:'D (1.0)',value:1},{label:'F (0.0)',value:0}]
+export default function GPA(){
+ const [courses,setCourses]=useState<Course[]>([{id:1,name:'',credit:3,grade:4}])
+ const gpa=useMemo(()=>{const total=courses.reduce((s,c)=>s+c.credit,0);return total?courses.reduce((s,c)=>s+c.credit*c.grade,0)/total:0},[courses])
+ function update(id:number,key:keyof Course,value:string|number){setCourses(cs=>cs.map(c=>c.id===id?{...c,[key]:value}:c))}
+ return <div className="page"><div className="page-heading"><div><div className="eyebrow">ACADEMIC COMPANION</div><h2>GPA tracker</h2><p>Estimate your grade point average by course credit.</p></div><div className="heading-icon"><GraduationCap size={23}/></div></div>
+ <div className="gpa-layout"><section className="panel gpa-courses"><div className="panel-heading"><div><h3>Your courses</h3><p>Add courses and select your grade.</p></div><button className="secondary-button" onClick={()=>setCourses(cs=>[...cs,{id:Date.now(),name:'',credit:3,grade:4}])}><Plus size={15}/> Add course</button></div>
+ {courses.map((c,i)=><div className="course-row" key={c.id}><div className="course-number">{String(i+1).padStart(2,'0')}</div><label className="course-name">Course name<input value={c.name} onChange={e=>update(c.id,'name',e.target.value)} placeholder="e.g. Mathematics"/></label><label>Credit<input type="number" min="0.5" max="30" step="0.5" value={c.credit} onChange={e=>update(c.id,'credit',Number(e.target.value))}/></label><label>Grade<select value={c.grade} onChange={e=>update(c.id,'grade',Number(e.target.value))}>{grades.map(g=><option value={g.value} key={g.value}>{g.label}</option>)}</select></label><button className="icon-button" onClick={()=>setCourses(cs=>cs.filter(x=>x.id!==c.id))} aria-label="Remove course"><Trash2 size={16}/></button></div>)}
+ <div className="gpa-note">This calculator uses a 4.0 grading scale. Confirm your university’s official grading system before relying on the result.</div>
+ </section><aside className="panel gpa-result"><div className="gpa-result-icon"><Calculator size={21}/></div><div className="eyebrow">ESTIMATED GPA</div><div className="gpa-number">{gpa.toFixed(2)}<small>/ 4.00</small></div><div className="gpa-meter"><span style={{width:`${Math.min(100,gpa/4*100)}%`}}/></div><div className="gpa-result-footer"><span>Total credits</span><strong>{courses.reduce((s,c)=>s+c.credit,0)}</strong></div><div className="gpa-result-footer"><span>Courses added</span><strong>{courses.length}</strong></div></aside></div></div>
+}
