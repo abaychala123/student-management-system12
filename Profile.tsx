@@ -1,0 +1,17 @@
+import { FormEvent, useEffect, useState } from 'react'
+import { UserRound, Save, LoaderCircle } from 'lucide-react'
+import { supabase } from '../lib/supabase'
+import type { Profile as StudentProfile } from '../types'
+
+export default function Profile({userId}:{userId:string}){
+ const [profile,setProfile]=useState<StudentProfile>({id:userId,full_name:'',university:'Haramaya University',department:'',year_of_study:1,interests:[],goals:[]})
+ const [interests,setInterests]=useState('')
+ const [goals,setGoals]=useState('')
+ const [message,setMessage]=useState('')
+ const [busy,setBusy]=useState(false)
+ useEffect(()=>{async function load(){if(!supabase)return;const {data}=await supabase.from('profiles').select('*').eq('id',userId).maybeSingle();if(data){setProfile(data as StudentProfile);setInterests((data.interests||[]).join(', '));setGoals((data.goals||[]).join(', '))}}load()},[userId])
+ async function save(e:FormEvent){e.preventDefault();if(!supabase){setMessage('Connect Supabase to save your profile.');return}setBusy(true);setMessage('');const payload={...profile,id:userId,interests:interests.split(',').map(x=>x.trim()).filter(Boolean),goals:goals.split(',').map(x=>x.trim()).filter(Boolean)};const {error}=await supabase.from('profiles').upsert(payload);setMessage(error?error.message:'Profile saved successfully.');setBusy(false)}
+ return <div className="page"><div className="page-heading"><div><div className="eyebrow">YOUR STUDENT PROFILE</div><h2>My profile</h2><p>Tell CampusMate about your academic journey and goals.</p></div><div className="heading-icon"><UserRound size={23}/></div></div>
+ <section className="panel profile-panel"><div className="section-title"><div className="section-icon blue"><UserRound size={18}/></div><div><h3>Student information</h3><p>Your profile helps personalize recommendations.</p></div></div>
+ <form className="profile-form" onSubmit={save}><label>Full name<input value={profile.full_name||''} onChange={e=>setProfile(p=>({...p,full_name:e.target.value}))} placeholder="Your full name"/></label><label>University<input value={profile.university||''} onChange={e=>setProfile(p=>({...p,university:e.target.value}))} placeholder="University name"/></label><div className="form-row"><label>Department<input value={profile.department||''} onChange={e=>setProfile(p=>({...p,department:e.target.value}))} placeholder="Your department"/></label><label>Year of study<select value={profile.year_of_study||1} onChange={e=>setProfile(p=>({...p,year_of_study:Number(e.target.value)}))}>{[1,2,3,4,5,6].map(n=><option value={n} key={n}>{n}{n===1?'st':n===2?'nd':n===3?'rd':'th'} year</option>)}</select></label></div><label>Interests <small>(separate with commas)</small><textarea rows={3} value={interests} onChange={e=>setInterests(e.target.value)} placeholder="e.g. technology, education, business"/></label><label>Personal goals <small>(separate with commas)</small><textarea rows={3} value={goals} onChange={e=>setGoals(e.target.value)} placeholder="e.g. improve GPA, find internship"/></label><button className="primary-button" disabled={busy}>{busy?<LoaderCircle size={16}/>:<Save size={16}/>} Save profile</button>{message&&<div className="form-message">{message}</div>}</form></section></div>
+}
